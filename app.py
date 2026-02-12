@@ -153,9 +153,9 @@ def main():
             status_text.empty()
             st.sidebar.success(f"Scored {len(df)} accounts")
 
-            except Exception as e:
-                st.sidebar.error(f"Error loading file: {str(e)}")
-                df = None
+        except Exception as e:
+            st.sidebar.error(f"Error loading file: {str(e)}")
+            df = None
     else:
         st.info("Please upload an Excel or CSV file to view the dashboard.")
         return

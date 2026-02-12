@@ -194,19 +194,23 @@ Example: {{"segment_bucket": "payments_native", "segment_points": 2}}"""
         return result
 
 
-def batch_classify_segments(segments: List[tuple]) -> Dict[tuple, Dict]:
+def batch_classify_segments(segments: List[tuple], progress_callback=None) -> Dict[tuple, Dict]:
     """
     Classify multiple unique segment/subsegment pairs.
     Uses caching to avoid redundant LLM calls.
 
     Args:
         segments: List of (segment, subsegment) tuples
+        progress_callback: Optional callback(current, total) for progress updates
 
     Returns:
         Dict mapping (segment, subsegment) tuples to classification results
     """
     results = {}
-    for segment, subsegment in segments:
+    total = len(segments)
+    for i, (segment, subsegment) in enumerate(segments):
+        if progress_callback:
+            progress_callback(i + 1, total)
         results[(segment, subsegment)] = classify_segment_with_llm(segment, subsegment)
     return results
 

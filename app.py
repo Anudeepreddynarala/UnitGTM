@@ -112,36 +112,46 @@ def main():
     df = None
 
     if uploaded_file is not None:
-        with st.spinner("Processing file..."):
-            try:
-                # Show column mapping preview
-                if uploaded_file.name.lower().endswith('.csv'):
-                    preview_df = pd.read_csv(uploaded_file)
+        try:
+            # Read file first to get row count
+            if uploaded_file.name.lower().endswith('.csv'):
+                preview_df = pd.read_csv(uploaded_file)
+            else:
+                # Look for sheet named "Data", fall back to first sheet
+                xl = pd.ExcelFile(uploaded_file)
+                if 'Data' in xl.sheet_names:
+                    preview_df = pd.read_excel(xl, sheet_name='Data')
                 else:
-                    # Look for sheet named "Data", fall back to first sheet
-                    xl = pd.ExcelFile(uploaded_file)
-                    if 'Data' in xl.sheet_names:
-                        preview_df = pd.read_excel(xl, sheet_name='Data')
-                    else:
-                        preview_df = pd.read_excel(xl, sheet_name=0)
+                    preview_df = pd.read_excel(xl, sheet_name=0)
 
-                headers = preview_df.columns.tolist()
+            row_count = len(preview_df)
+            headers = preview_df.columns.tolist()
 
-                # Get mapping
-                with st.expander("Column Mapping Preview", expanded=False):
-                    mapping = get_column_mapping(headers, use_llm=True)
-                    mapping_preview = get_mapping_preview(headers, mapping)
-                    st.dataframe(
-                        pd.DataFrame(mapping_preview),
-                        hide_index=True,
-                        use_container_width=True
-                    )
+            # Show file info
+            st.sidebar.info(f"Found {row_count} accounts")
 
-                # Reset file pointer and load/score data
-                uploaded_file.seek(0)
-                df = load_and_score_uploaded_file(uploaded_file, use_llm=True)
-                df = add_revenue_bucket(df)
-                st.sidebar.success(f"Loaded {len(df)} accounts")
+            # Get mapping
+            with st.expander("Column Mapping Preview", expanded=False):
+                mapping = get_column_mapping(headers, use_llm=True)
+                mapping_preview = get_mapping_preview(headers, mapping)
+                st.dataframe(
+                    pd.DataFrame(mapping_preview),
+                    hide_index=True,
+                    use_container_width=True
+                )
+
+            # Reset file pointer and load/score data with progress
+            uploaded_file.seek(0)
+
+            # Show progress for large files
+            status_text = st.empty()
+            status_text.text("Classifying segments with AI...")
+
+            df = load_and_score_uploaded_file(uploaded_file, use_llm=True)
+            df = add_revenue_bucket(df)
+
+            status_text.empty()
+            st.sidebar.success(f"Scored {len(df)} accounts")
 
             except Exception as e:
                 st.sidebar.error(f"Error loading file: {str(e)}")
